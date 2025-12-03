@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>HBD Nabi</title>
+    <style>
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        margin: 0;
+        background-color: #f0f0f0;
+        font-family: Arial, sans-serif;
+      }
+
+      .play-button {
+        padding: 15px 30px;
+        font-size: 20px;
+        font-weight: bold;
+        color: white;
+        background-color: #00d1b2;
+        border: none;
+        border-radius: 8px;
+        cursor: pointer;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        transition: background-color 0.3s, transform 0.1s;
+      }
+
+      .play-button:hover {
+        background-color: #00b894;
+      }
+
+      .play-button:active {
+        transform: translateY(2px);
+        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+      }
+    </style>
+  </head>
+  <body>
+    <button id="playButton" class="play-button">🎶 HBD Nabi 🎶</button>
+
+    <script>
+      let audioContext;
+
+      const FREQUENCIES = {
+        C: 261.63,
+        D: 293.66,
+        E: 329.63,
+        F: 349.23,
+        G: 392.0,
+        A: 440.0,
+        As: 466.16,
+        C2: 523.25,
+        P: 0,
+      };
+
+      const NOTE_DURATION = 0.3;
+      const AMPLITUDE = 0.5;
+
+      const SONG_SEQUENCE = [
+        "C",
+        "P",
+        "C",
+        "P",
+        "D",
+        "P",
+        "C",
+        "P",
+        "F",
+        "P",
+        "E",
+        "P",
+        "C",
+        "P",
+        "C",
+        "P",
+        "D",
+        "P",
+        "C",
+        "P",
+        "G",
+        "P",
+        "F",
+        "P",
+        "C",
+        "P",
+        "C",
+        "P",
+        "C2",
+        "P",
+        "A",
+        "P",
+        "F",
+        "P",
+        "E",
+        "P",
+        "D",
+        "P",
+        "As",
+        "P",
+        "As",
+        "P",
+        "A",
+        "P",
+        "F",
+        "P",
+        "G",
+        "P",
+        "F",
+      ];
+
+      let songAudioBuffer = null;
+
+      function createNoteBuffer(freq, duration, sampleRate) {
+        const numSamples = Math.floor(duration * sampleRate);
+        const channelData = new Float32Array(numSamples);
+
+        for (let i = 0; i < numSamples; i++) {
+          const time = i / sampleRate;
+          channelData[i] = AMPLITUDE * Math.sin(2 * Math.PI * freq * time);
+        }
+        return channelData;
+      }
+
+      function createSongBuffer() {
+        if (!audioContext) {
+          audioContext = new (window.AudioContext ||
+            window.webkitAudioContext)();
+        }
+        const FS = audioContext.sampleRate;
+
+        const noteDataArrays = SONG_SEQUENCE.map((noteKey) => {
+          const freq = FREQUENCIES[noteKey];
+          return createNoteBuffer(freq, NOTE_DURATION, FS);
+        });
+
+        const totalLength = noteDataArrays.reduce(
+          (total, arr) => total + arr.length,
+          0
+        );
+
+        const buffer = audioContext.createBuffer(1, totalLength, FS);
+        const channelData = buffer.getChannelData(0);
+
+        let offset = 0;
+        noteDataArrays.forEach((noteArray) => {
+          channelData.set(noteArray, offset);
+          offset += noteArray.length;
+        });
+
+        songAudioBuffer = buffer;
+        console.log(
+          "Дууны Buffer үүсгэгдсэн, нийт хугацаа:",
+          totalLength / FS,
+          "секунд."
+        );
+      }
+
+      function playSong() {
+        if (!audioContext) {
+          createSongBuffer();
+        }
+
+        if (songAudioBuffer) {
+          const source = audioContext.createBufferSource();
+          source.buffer = songAudioBuffer;
+
+          source.connect(audioContext.destination);
+
+          source.start();
+        } else {
+          console.error("Audio buffer бэлэн биш байна.");
+        }
+      }
+
+      document.getElementById("playButton").addEventListener("click", playSong);
+    </script>
+  </body>
+</html>
